@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script>
+if ("serviceWorker" in navigator) {
+navigator.serviceWorker.register("sw.js");
+}
+</script>
+
+<title>Student Activity Tracker</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI',sans-serif;
+}
+
+body{
+height:100vh;
+background:url("image02.jpg") center/cover no-repeat;
+display:flex;
+justify-content:center;
+align-items:center;
+color:white;
+}
+
+/* container */
+
+.container{
+width:400px;
+}
+
+/* glass UI */
+
+.glass-box{
+background:rgba(255,255,255,0.1);
+border-radius:20px;
+padding:35px;
+backdrop-filter:blur(18px);
+border:1px solid rgba(255,255,255,0.2);
+box-shadow:0 10px 40px rgba(0,0,0,0.5);
+}
+
+/* titles */
+
+h1{
+text-align:center;
+margin-bottom:10px;
+}
+
+.welcome{
+text-align:center;
+font-size:14px;
+margin-bottom:25px;
+opacity:0.8;
+}
+
+/* buttons */
+
+button{
+padding:10px 15px;
+border:none;
+border-radius:20px;
+background:white;
+color:black;
+cursor:pointer;
+font-weight:600;
+}
+
+/* navigation */
+
+.nav{
+display:flex;
+justify-content:center;
+gap:10px;
+margin-bottom:20px;
+}
+
+/* search */
+
+.top-bar{
+display:flex;
+gap:10px;
+margin-bottom:20px;
+}
+
+input{
+flex:1;
+padding:10px;
+border:none;
+border-radius:20px;
+background:rgba(255,255,255,0.2);
+color:white;
+outline:none;
+}
+
+input::placeholder{
+color:#ddd;
+}
+
+/* activity card */
+
+.activity-card{
+background:rgba(255,255,255,0.15);
+padding:12px;
+border-radius:15px;
+margin:10px 0;
+}
+
+.activity-top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.desc{
+font-size:12px;
+opacity:0.8;
+margin-top:4px;
+}
+
+.status{
+font-size:12px;
+margin-top:5px;
+}
+
+.completed{
+text-decoration:line-through;
+opacity:0.6;
+}
+
+/* progress */
+
+.progress-bar{
+height:8px;
+background:rgba(255,255,255,0.2);
+border-radius:10px;
+margin-bottom:10px;
+}
+
+#progressFill{
+height:100%;
+width:0%;
+background:white;
+border-radius:10px;
+transition:0.4s;
+}
+
+#progressText{
+font-size:12px;
+margin-bottom:15px;
+}
+
+/* toast notification */
+
+.toast{
+position:fixed;
+bottom:30px;
+right:-300px;
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(10px);
+border:1px solid rgba(255,255,255,0.2);
+color:white;
+padding:12px 20px;
+border-radius:20px;
+transition:0.4s;
+z-index:1000;
+}
+
+/* hide pages */
+
+.hidden{
+display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+
+<!-- WELCOME PAGE -->
+
+<div class="glass-box" id="homePage">
+
+<h1>Student Activity Tracker</h1>
+
+<div class="welcome">
+Welcome! Track your daily learning activities and monitor your progress easily.
+</div>
+
+<div style="text-align:center">
+<button onclick="openTracker()">Start Tracking</button>
+</div>
+
+</div>
+
+
+<!-- TRACKER PAGE -->
+
+<div class="glass-box hidden" id="trackerPage">
+
+<div class="nav">
+<button onclick="goHome()">Home</button>
+</div>
+
+<h1>Activity Tracker</h1>
+
+<div class="welcome">
+Track your daily learning activities
+</div>
+
+<div class="top-bar">
+<input type="text" id="search" placeholder="Search tasks">
+<button onclick="addTask()">Add</button>
+</div>
+
+<div class="progress-bar">
+<div id="progressFill"></div>
+</div>
+
+<div id="progressText"></div>
+
+<div id="tasksContainer"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const homePage=document.getElementById("homePage")
+const trackerPage=document.getElementById("trackerPage")
+
+function openTracker(){
+homePage.classList.add("hidden")
+trackerPage.classList.remove("hidden")
+}
+
+function goHome(){
+trackerPage.classList.add("hidden")
+homePage.classList.remove("hidden")
+}
+
+/* tasks */
+
+const tasksData=[
+{name:"HTML Practice",desc:"Learn HTML basics",completed:false},
+{name:"CSS Styling",desc:"Practice layouts",completed:false},
+{name:"JavaScript Basics",desc:"Learn functions",completed:false},
+{name:"Mini Project",desc:"Build small web project",completed:false}
+]
+
+const tasksContainer=document.getElementById("tasksContainer")
+const progressFill=document.getElementById("progressFill")
+const progressText=document.getElementById("progressText")
+const search=document.getElementById("search")
+
+function renderTasks(){
+
+tasksContainer.innerHTML=""
+
+let completed=0
+
+tasksData.forEach((task,index)=>{
+
+if(task.name.toLowerCase().includes(search.value.toLowerCase())){
+
+const card=document.createElement("div")
+
+card.className="activity-card"+(task.completed?" completed":"")
+
+card.innerHTML=`
+
+<div class="activity-top">
+<strong>${task.name}</strong>
+<button onclick="completeTask(${index})">
+${task.completed?"Done":"Mark"}
+</button>
+</div>
+
+<div class="desc">${task.desc}</div>
+
+<div class="status">
+Status : ${task.completed?"Completed":"Pending"}
+</div>
+
+`
+
+tasksContainer.appendChild(card)
+
+}
+
+if(task.completed) completed++
+
+})
+
+progressFill.style.width=(completed/tasksData.length)*100+"%"
+
+progressText.innerText=`${completed} out of ${tasksData.length} activities completed`
+
+}
+
+function completeTask(i){
+
+tasksData[i].completed=true
+
+showToast(tasksData[i].name+" Completed")
+
+renderTasks()
+
+}
+
+function addTask(){
+
+const name=prompt("Enter Activity Name")
+
+if(name){
+
+tasksData.push({
+name:name,
+desc:"New activity",
+completed:false
+})
+
+renderTasks()
+
+}
+
+}
+
+/* notification */
+
+function showToast(message){
+
+const toast=document.getElementById("toast")
+
+toast.innerText=message
+
+toast.style.right="30px"
+
+setTimeout(function(){
+
+toast.style.right="-300px"
+
+},2000)
+
+}
+
+search.addEventListener("keyup",renderTasks)
+
+renderTasks()
+
+</script>
+
+</body>
+</html>
